@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     # App
     ENVIRONMENT: str = "development"
     DEBUG: bool = False
+    SENTRY_DSN: str = ""
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:8081"
 
     @property

@@ -25,12 +25,12 @@ class Article(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    url: Mapped[str] = mapped_column(String(2048), unique=True, nullable=False, index=True)
+    source_url: Mapped[str] = mapped_column(String(2048), unique=True, nullable=False, index=True)
     url_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
-    source: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    source_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
     topic: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
-    original_title: Mapped[str | None] = mapped_column(Text, nullable=True)
-    original_body: Mapped[str | None] = mapped_column(Text, nullable=True)
+    title_original: Mapped[str | None] = mapped_column(Text, nullable=True)
+    body_original: Mapped[str | None] = mapped_column(Text, nullable=True)
     image_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
@@ -49,6 +49,7 @@ class Article(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Relationships
     score: Mapped["ArticleScore | None"] = relationship(
