@@ -10,19 +10,18 @@ logger = logging.getLogger(__name__)
 FEED_SQL = text("""
     SELECT
         a.id::text,
-        a.title_original,
+        av.title_simplified  AS title,
         a.topic,
         a.image_url,
         a.published_at,
         a.source_name,
-        a.source_url,
-        av.title_simplified,
-        av.body_simplified,
-        av.word_count,
+        COALESCE(CEIL(av.word_count::numeric / 200), 3)::int AS reading_time_min,
         ARRAY(
             SELECT av2.cefr_level FROM article_versions av2
             WHERE av2.article_id = a.id
         ) AS available_levels,
+        CASE WHEN h.id IS NOT NULL THEN TRUE ELSE FALSE END AS is_read,
+        COALESCE(h.is_favorite, FALSE) AS is_favorite,
         (s.global_score * 0.6 + COALESCE(ui.weight, 0.1) * 0.4) AS feed_score
     FROM articles a
     JOIN article_versions av  ON av.article_id = a.id AND av.cefr_level = :user_level
