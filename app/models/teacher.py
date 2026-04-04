@@ -20,8 +20,8 @@ class Assignment(Base):
     note = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
-    teacher = relationship("User", foreign_keys=[teacher_id], backref="assignments_created")
-    article = relationship("Article", backref="assignments")
+    teacher = relationship("User", foreign_keys=[teacher_id], back_populates="assignments_created")
+    article = relationship("Article", back_populates="assignments")
     submissions = relationship("AssignmentSubmission", back_populates="assignment", cascade="all, delete-orphan")
 
 

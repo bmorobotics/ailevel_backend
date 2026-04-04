@@ -16,9 +16,13 @@ class User(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    google_id: Mapped[str | None] = mapped_column(String(128), unique=True, nullable=True, index=True)
     full_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    reading_goal_daily: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    notification_hour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     cefr_level: Mapped[CEFRLevel] = mapped_column(
         String(2), nullable=False, default=CEFRLevel.B1
     )

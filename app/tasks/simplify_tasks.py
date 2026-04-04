@@ -5,9 +5,11 @@ import hashlib
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.database import async_session
-from app.models.article import Article, ArticleVersion
-from app.models.enums import ArticleStatus, CEFR_LEVELS
+from app.models.article import Article
+from app.models.article_version import ArticleVersion
+from app.models.enums import ArticleStatus
 from app.services.llm_service import get_llm_service
 
 logger = logging.getLogger(__name__)
@@ -46,28 +48,22 @@ async def _simplify(db: AsyncSession, article_id: str, level: str, version: str)
         body = result_json.get("body") or ""
         word_count = len(body.split())
 
+        model_used = settings.ANTHROPIC_MODEL if settings.anthropic_enabled else settings.OPENAI_MODEL
+
         version_obj = ArticleVersion(
             article_id=article.id,
             cefr_level=level,
             title_simplified=title,
             body_simplified=body,
             word_count=word_count,
-            llm_model_used="claude-3-5-sonnet-20241022",
+            llm_model_used=model_used,
             prompt_version=version,
             prompt_hash=p_hash,
         )
         db.add(version_obj)
 
-        # Check if all 5 levels are ready → mark article ready
-        existing = await db.execute(
-            select(ArticleVersion).where(ArticleVersion.article_id == article.id)
-        )
-        ready_levels = {v.cefr_level for v in existing.scalars()}
-        ready_levels.add(level)
-        if set(CEFR_LEVELS).issubset(ready_levels):
-            article.status = ArticleStatus.READY
-        elif article.status == ArticleStatus.PENDING:
-            article.status = ArticleStatus.PROCESSING
+        # First version ready → mark article ready (lazy generation)
+        article.status = ArticleStatus.READY
 
         await db.commit()
         logger.info("Simplified article %s → %s", article_id, level)

@@ -2,7 +2,7 @@ import base64
 import json
 import logging
 
-from sqlalchemy import text
+from sqlalchemy import Numeric, String, bindparam, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -27,18 +27,21 @@ FEED_SQL = text("""
     JOIN article_versions av  ON av.article_id = a.id AND av.cefr_level = :user_level
     JOIN article_scores s     ON s.article_id = a.id
     LEFT JOIN user_interests ui
-        ON ui.user_id = :user_id::uuid AND ui.topic = a.topic
+        ON ui.user_id = CAST(:user_id AS uuid) AND ui.topic = a.topic
     LEFT JOIN user_reading_history h
-        ON h.user_id = :user_id::uuid AND h.article_id = a.id
+        ON h.user_id = CAST(:user_id AS uuid) AND h.article_id = a.id
     WHERE a.status = 'ready'
       AND a.deleted_at IS NULL
       AND a.published_at > now() - interval '72 hours'
       AND (:topic IS NULL OR a.topic = :topic)
       AND (h.id IS NULL OR h.last_read_at < now() - interval '24 hours')
-      AND (:cursor_score IS NULL OR s.global_score < :cursor_score::numeric)
+      AND (:cursor_score IS NULL OR s.global_score < CAST(:cursor_score AS numeric))
     ORDER BY feed_score DESC
     LIMIT :page_size
-""")
+""").bindparams(
+    bindparam("cursor_score", type_=Numeric),
+    bindparam("topic", type_=String),
+)
 
 
 def encode_cursor(score: float, article_id: str) -> str:
@@ -95,19 +98,14 @@ async def get_personalized_feed(
 async def refresh_global_scores(db: AsyncSession) -> None:
     """Recalculate global_score for all articles. Run hourly via ARQ."""
     await db.execute(text("""
-        INSERT INTO article_scores (article_id, global_score, recalculated_at)
-        SELECT
-            id,
-            LEAST(1.0,
-                0.4 * COALESCE(twitter_trend_score, 0) +
-                0.3 * COALESCE(news_popularity_score, 0) +
-                0.3 * COALESCE(teacher_priority_score, 0)
+        UPDATE article_scores
+        SET global_score = LEAST(1.0,
+                0.4 * COALESCE(recency_score, 0.5) +
+                0.3 * COALESCE(engagement_score, 0) +
+                0.3 * COALESCE(relevance_score, 0)
             ),
-            now()
-        FROM articles
-        ON CONFLICT (article_id) DO UPDATE
-            SET global_score = EXCLUDED.global_score,
-                recalculated_at = now()
+            recalculated_at = now()
+        WHERE global_score IS NULL
     """))
     await db.commit()
     logger.info("Global scores refreshed")

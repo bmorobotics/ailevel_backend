@@ -18,6 +18,18 @@ async def refresh_scores(ctx: dict) -> None:
         await refresh_global_scores(db)
 
 
+async def simplify_article_task(ctx: dict, article_id: str, level: str, version: str = "v1") -> None:
+    """Simplify a single article to the given CEFR level."""
+    from app.tasks.simplify_tasks import simplify_article_task as _simplify
+    await _simplify(ctx, article_id, level, version)
+
+
+async def parse_and_simplify_task(ctx: dict, article_id: str) -> None:
+    """Fetch full content via parser, then simplify to B1."""
+    from app.tasks.collect_tasks import parse_and_simplify_task as _parse
+    await _parse(ctx, article_id)
+
+
 async def archive_old_articles(ctx: dict) -> None:
     """Archive articles older than 7 days."""
     from sqlalchemy import text
@@ -32,9 +44,9 @@ async def archive_old_articles(ctx: dict) -> None:
 
 
 class WorkerSettings:
-    functions = [collect_newsapi, refresh_scores, archive_old_articles]
+    functions = [collect_newsapi, simplify_article_task, parse_and_simplify_task, refresh_scores, archive_old_articles]
     cron_jobs = [
-        cron(collect_newsapi, hour=None, minute={0, 10, 20, 30, 40, 50}),
+        cron(collect_newsapi, hour={0, 12}, minute=0),
         cron(refresh_scores, hour=None, minute=0),
         cron(archive_old_articles, hour=2, minute=0),
     ]

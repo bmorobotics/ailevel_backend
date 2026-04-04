@@ -4,7 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.auth import require_auth
 from app.database import get_db
-from app.models.article import Article, ArticleVersion
+from app.models.article import Article
+from app.models.article_version import ArticleVersion
 from app.models.reading import Quiz, UserReadingHistory
 from app.models.user import User
 from app.schemas.article import ArticleDetail, QuizSubmitRequest, ReadProgressRequest
@@ -37,7 +38,14 @@ async def get_article(
     version = version_result.scalar_one_or_none()
 
     if not version:
-        # Trigger lazy generation and return 202 Accepted
+        # Trigger lazy generation via ARQ
+        try:
+            from app.database import get_redis
+            from arq import ArqRedis
+            redis = await get_redis()
+            await redis.enqueue_job("simplify_article_task", article_id, level)
+        except Exception:
+            pass
         raise HTTPException(status_code=202, detail="Content being generated, retry shortly")
 
     # Available levels

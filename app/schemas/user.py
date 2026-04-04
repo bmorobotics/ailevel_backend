@@ -1,8 +1,10 @@
+import uuid
+
 from pydantic import BaseModel
 
 
 class UserProfile(BaseModel):
-    id: str
+    id: uuid.UUID
     email: str
     full_name: str | None
     avatar_url: str | None
@@ -25,6 +27,18 @@ class UpdateLevel(BaseModel):
 
 class InterestUpdate(BaseModel):
     topics: list[str]
+
+    def model_post_init(self, __context):
+        if len(self.topics) < 1:
+            raise ValueError("Select at least 1 interest")
+
+
+class ReadingGoalUpdate(BaseModel):
+    reading_goal_daily: int  # 1 | 2 | 5 | 10
+
+
+class NotificationUpdate(BaseModel):
+    notification_hour: int | None  # 0-23 or None to disable
 
 
 class UserProgress(BaseModel):

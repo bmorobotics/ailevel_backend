@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -46,11 +47,3 @@ class ArticleVersion(Base):
 
     def __repr__(self) -> str:
         return f"<ArticleVersion article_id={self.article_id} level={self.cefr_level}>"
-
-
-# deferred import to avoid circular
-from uuid import UUID  # noqa: E402, F401
-
-from sqlalchemy.dialects.postgresql import UUID  # noqa: E402, F811
-
-from app.models.article import Article  # noqa: E402, F401

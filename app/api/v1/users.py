@@ -7,7 +7,7 @@ from app.database import get_db
 from app.models.article import UserInterest
 from app.models.reading import UserReadingHistory
 from app.models.user import User
-from app.schemas.user import InterestUpdate, UpdateLevel, UpdateProfile, UserProfile, UserProgress
+from app.schemas.user import InterestUpdate, NotificationUpdate, ReadingGoalUpdate, UpdateLevel, UpdateProfile, UserProfile, UserProgress
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -112,3 +112,35 @@ async def get_history(request: Request, db: AsyncSession = Depends(get_db)):
 async def get_streak(request: Request, db: AsyncSession = Depends(get_db)):
     user: User = await require_auth(request, db)
     return {"streak_days": user.streak_days or 0, "last_active": user.last_active}
+
+
+@router.put("/me/reading-goal")
+async def update_reading_goal(
+    body: ReadingGoalUpdate, request: Request, db: AsyncSession = Depends(get_db)
+):
+    user: User = await require_auth(request, db)
+    user.reading_goal_daily = body.reading_goal_daily
+    await db.commit()
+    return {"reading_goal_daily": user.reading_goal_daily}
+
+
+@router.put("/me/notification")
+async def update_notification(
+    body: NotificationUpdate, request: Request, db: AsyncSession = Depends(get_db)
+):
+    user: User = await require_auth(request, db)
+    user.notification_hour = body.notification_hour
+    await db.commit()
+    return {"notification_hour": user.notification_hour}
+
+
+@router.delete("/me")
+async def delete_account(request: Request, db: AsyncSession = Depends(get_db)):
+    """Hesabı soft-delete ile sil."""
+    from datetime import datetime, timezone
+    user: User = await require_auth(request, db)
+    user.deleted_at = datetime.now(timezone.utc)
+    user.is_active = False
+    user.token_version += 1
+    await db.commit()
+    return {"message": "Account deleted"}

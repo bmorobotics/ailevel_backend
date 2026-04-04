@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 
 from pydantic import BaseModel
@@ -11,7 +12,7 @@ class ArticleContent(BaseModel):
 
 
 class ArticleListItem(BaseModel):
-    id: str
+    id: uuid.UUID
     title: str
     summary: str | None = None
     topic: str | None = None
@@ -28,7 +29,7 @@ class ArticleListItem(BaseModel):
 
 
 class ArticleDetail(BaseModel):
-    id: str
+    id: uuid.UUID
     content: ArticleContent
     topic: str | None = None
     image_url: str | None = None
